@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spare Parts - Dern-Support Admin</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/admin-header', { currentPage: 'parts' }) %>
+  
+  <div class="dashboard-content">
+    <div class="page-header">
+      <h1>Spare Parts Inventory</h1>
+      <p class="text-muted">View-only access to parts inventory</p>
+    </div>
+    
+    <div class="filters-container">
+      <form action="/admin/parts" method="GET" class="filters-form">
+        <div class="filter-group">
+          <label for="category">Category</label>
+          <select id="category" name="category">
+            <option value="">All Categories</option>
+            <option value="hardware" <%= filters && filters.category === 'hardware' ? 'selected' : '' %>>Hardware</option>
+            <option value="software" <%= filters && filters.category === 'software' ? 'selected' : '' %>>Software</option>
+            <option value="accessories" <%= filters && filters.category === 'accessories' ? 'selected' : '' %>>Accessories</option>
+            <option value="cables" <%= filters && filters.category === 'cables' ? 'selected' : '' %>>Cables</option>
+            <option value="components" <%= filters && filters.category === 'components' ? 'selected' : '' %>>Components</option>
+          </select>
+        </div>
+        
+        <div class="filter-group">
+          <label for="lowStock">Stock Level</label>
+          <select id="lowStock" name="lowStock">
+            <option value="">All Stock Levels</option>
+            <option value="true" <%= filters && filters.lowStock === 'true' ? 'selected' : '' %>>Low Stock Only</option>
+          </select>
+        </div>
+        
+        <button type="submit" class="btn btn-primary btn-sm">Apply Filters</button>
+        <a href="/admin/parts" class="btn btn-secondary btn-sm">Clear Filters</a>
+      </form>
+    </div>
+    
+    <div class="parts-container">
+      <% if (spareParts.length === 0) { %>
+        <div class="empty-state">
+          <h2>No spare parts found</h2>
+          <p>No spare parts match your current filters.</p>
+        </div>
+      <% } else { %>
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Stock</th>
+                <th>Price</th>
+                <th>Supplier</th>
+                <th>Location</th>
+                <th>Compatible Devices</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% spareParts.forEach(part => { %>
+                <tr class="<%= part.stockQuantity <= part.minimumStockLevel ? 'table-warning' : '' %>">
+                  <td>
+                    <strong><%= part.name %></strong>
+                    <br>
+                    <small class="text-muted"><%= part.description %></small>
+                  </td>
+                  <td>
+                    <span class="badge badge-secondary"><%= part.category %></span>
+                  </td>
+                  <td>
+                    <span class="<%= part.stockQuantity <= part.minimumStockLevel ? 'text-danger' : 'text-success' %>">
+                      <%= part.stockQuantity %>
+                    </span>
+                    <small class="text-muted">/ <%= part.minimumStockLevel %> min</small>
+                  </td>
+                  <td>$<%= part.price.toFixed(2) %></td>
+                  <td>
+                    <% if (part.supplier && part.supplier.name) { %>
+                      <%= part.supplier.name %>
+                    <% } else { %>
+                      N/A
+                    <% } %>
+                  </td>
+                  <td><%= part.location || 'N/A' %></td>
+                  <td>
+                    <% if (part.compatibleDevices && part.compatibleDevices.length > 0) { %>
+                      <% part.compatibleDevices.slice(0, 2).forEach(device => { %>
+                        <span class="badge badge-light"><%= device %></span>
+                      <% }) %>
+                      <% if (part.compatibleDevices.length > 2) { %>
+                        <small class="text-muted">+<%= part.compatibleDevices.length - 2 %> more</small>
+                      <% } %>
+                    <% } else { %>
+                      N/A
+                    <% } %>
+                  </td>
+                  <td>
+                    <span class="badge badge-<%= part.isActive ? 'success' : 'danger' %>">
+                      <%= part.isActive ? 'Active' : 'Inactive' %>
+                    </span>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+  
+  <%- include('../partials/admin-footer') %>
+  
+  <script src="/js/main.js"></script>
+</body>
+</html>

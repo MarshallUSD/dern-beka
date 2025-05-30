@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Error - Dern-Support</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <%- include('partials/header') %>
+  
+  <main class="error-page section">
+    <div class="container">
+      <div class="error-content text-center">
+        <h1 class="error-code">Error</h1>
+        <h2 class="error-title">Something went wrong</h2>
+        <p class="error-message">
+          <%= error || 'An unexpected error occurred. Please try again later.' %>
+        </p>
+        <div class="error-actions">
+          <a href="/" class="btn btn-primary">Go Home</a>
+          <button onclick="history.back()" class="btn btn-outline-primary">Go Back</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  
+  <%- include('partials/footer') %>
+  
+  <script src="/js/main.js"></script>
+</body>
+</html>

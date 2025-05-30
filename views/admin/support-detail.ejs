@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Support Request Details - Dern-Support Admin</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+  <%- include('../partials/admin-header', { currentPage: 'support' }) %>
+  
+  <div class="dashboard-content">
+    <div class="page-header">
+      <h1>Support Request Details</h1>
+      <a href="/admin/support" class="btn btn-secondary btn-sm">Back to Support Requests</a>
+    </div>
+      
+    <div class="support-detail-container">
+      <div class="support-header">
+        <h2><%= supportRequest.title || supportRequest.requestType || 'Support Request' %></h2>
+        <div class="support-meta">
+          <span class="status <%= supportRequest.status %>">
+            <%= supportRequest.status.charAt(0).toUpperCase() + supportRequest.status.slice(1) %>
+          </span>
+          <span class="created-date">
+            Created: <%= new Date(supportRequest.createdAt).toLocaleDateString() %>
+          </span>
+          <% if (supportRequest.isGuestRequest) { %>
+            <span class="badge badge-info">Guest Request</span>
+          <% } %>
+        </div>
+      </div>
+      
+      <div class="support-details">
+        <div class="detail-section">
+          <h3>Customer Information</h3>
+          <div class="customer-details">
+            <% if (supportRequest.isGuestRequest) { %>
+              <!-- Guest Request Information -->
+              <div class="customer-name">
+                <strong>Name:</strong> <%= supportRequest.guestName || 'Guest User' %>
+              </div>
+              <div class="customer-email">
+                <strong>Email:</strong> <%= supportRequest.guestEmail %>
+              </div>
+              <% if (supportRequest.guestPhone) { %>
+                <div class="customer-phone">
+                  <strong>Phone:</strong> <%= supportRequest.guestPhone %>
+                </div>
+              <% } %>
+              <div class="customer-type">
+                <strong>Type:</strong> Guest Request
+              </div>
+            <% } else if (supportRequest.customer) { %>
+              <!-- Registered Customer Information -->
+              <div class="customer-name">
+                <strong>Name:</strong> <%= supportRequest.customer.firstName %> <%= supportRequest.customer.lastName %>
+              </div>
+              <div class="customer-email">
+                <strong>Email:</strong> <%= supportRequest.customer.email %>
+              </div>
+              <div class="customer-phone">
+                <strong>Phone:</strong> <%= supportRequest.customer.phone %>
+              </div>
+              <% if (supportRequest.customer.accountType === 'business' && supportRequest.customer.businessName) { %>
+                <div class="customer-business">
+                  <strong>Business:</strong> <%= supportRequest.customer.businessName %>
+                </div>
+              <% } %>
+              <div class="customer-actions">
+                <a href="/admin/customers/<%= supportRequest.customer._id %>" class="btn btn-secondary btn-sm">View Customer Profile</a>
+              </div>
+            <% } else { %>
+              <!-- Fallback for missing customer data -->
+              <div class="customer-info">
+                <p class="text-muted">Customer information not available</p>
+              </div>
+            <% } %>
+          </div>
+        </div>
+        
+        <div class="detail-section">
+          <h3>Issue Details</h3>
+          <div class="detail-grid">
+            <% if (supportRequest.deviceType) { %>
+              <div class="detail-item">
+                <span class="detail-label">Device Type:</span>
+                <span class="detail-value"><%= supportRequest.deviceType %></span>
+              </div>
+            <% } %>
+            
+            <% if (supportRequest.urgency) { %>
+              <div class="detail-item">
+                <span class="detail-label">Urgency:</span>
+                <span class="detail-value urgency <%= supportRequest.urgency %>">
+                  <%= supportRequest.urgency.charAt(0).toUpperCase() + supportRequest.urgency.slice(1) %>
+                </span>
+              </div>
+            <% } %>
+            
+            <% if (supportRequest.location) { %>
+              <div class="detail-item">
+                <span class="detail-label">Location:</span>
+                <span class="detail-value"><%= supportRequest.location %></span>
+              </div>
+            <% } %>
+            
+            <% if (supportRequest.estimatedCost) { %>
+              <div class="detail-item">
+                <span class="detail-label">Estimated Cost:</span>
+                <span class="detail-value">$<%= supportRequest.estimatedCost.toFixed(2) %></span>
+              </div>
+            <% } %>
+            
+            <% if (supportRequest.actualCost) { %>
+              <div class="detail-item">
+                <span class="detail-label">Final Cost:</span>
+                <span class="detail-value">$<%= supportRequest.actualCost.toFixed(2) %></span>
+              </div>
+            <% } %>
+          </div>
+        </div>
+        
+        <div class="detail-section">
+          <h3>Description</h3>
+          <div class="description">
+            <%= supportRequest.description %>
+          </div>
+        </div>
+        
+        <% if (supportRequest.appointmentDate) { %>
+          <div class="detail-section">
+            <h3>Appointment</h3>
+            <div class="appointment-details">
+              <div class="appointment-date">
+                <span class="detail-label">Date:</span>
+                <span class="detail-value">
+                  <%= new Date(supportRequest.appointmentDate).toLocaleDateString() %>
+                </span>
+              </div>
+              <div class="appointment-time">
+                <span class="detail-label">Time:</span>
+                <span class="detail-value">
+                  <%= new Date(supportRequest.appointmentDate).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) %>
+                </span>
+              </div>
+            </div>
+          </div>
+        <% } %>
+        
+        <% if (supportRequest.assignedTo) { %>
+          <div class="detail-section">
+            <h3>Assigned Technician</h3>
+            <div class="technician-details">
+              <%= supportRequest.assignedTo.firstName %> <%= supportRequest.assignedTo.lastName %>
+            </div>
+          </div>
+        <% } %>
+        
+        <% if (supportRequest.resolution) { %>
+          <div class="detail-section">
+            <h3>Resolution</h3>
+            <div class="resolution">
+              <%= supportRequest.resolution %>
+            </div>
+          </div>
+        <% } %>
+        
+        <% if (supportRequest.partsUsed && supportRequest.partsUsed.length > 0) { %>
+          <div class="detail-section">
+            <h3>Parts Used</h3>
+            <ul class="parts-list">
+              <% supportRequest.partsUsed.forEach(partUsed => { %>
+                <li>
+                  <% if (partUsed.part && partUsed.part.name) { %>
+                    <!-- Valid part reference -->
+                    <%= partUsed.part.name %> x <%= partUsed.quantity %>
+                    <span class="part-price">$<%= (partUsed.part.price * partUsed.quantity).toFixed(2) %></span>
+                  <% } else { %>
+                    <!-- Invalid or deleted part reference -->
+                    <span class="text-muted">Part (ID: <%= partUsed.part || 'Unknown' %>) - Deleted or Invalid</span> x <%= partUsed.quantity %>
+                    <span class="part-price text-muted">Price unavailable</span>
+                  <% } %>
+                </li>
+              <% }) %>
+            </ul>
+          </div>
+        <% } %>
+        
+        <% if (supportRequest.customerRating) { %>
+          <div class="detail-section">
+            <h3>Customer Feedback</h3>
+            <div class="feedback-details">
+              <div class="rating-display">
+                <div class="stars">
+                  <% for (let i = 1; i <= 5; i++) { %>
+                    <span class="star <%= i <= supportRequest.customerRating ? 'filled' : '' %>">★</span>
+                  <% } %>
+                </div>
+                <span class="rating-value"><%= supportRequest.customerRating %>/5</span>
+              </div>
+              
+              <% if (supportRequest.customerFeedback) { %>
+                <div class="feedback-text">
+                  <p><%= supportRequest.customerFeedback %></p>
+                </div>
+              <% } %>
+            </div>
+          </div>
+        <% } %>
+      </div>
+      
+      <% if (!viewOnly) { %>
+        <div class="support-actions">
+          <div class="alert alert-info">
+            <strong>Note:</strong> This is a view-only interface for admin users. Contact a Master administrator to make changes.
+          </div>
+        </div>
+      <% } %>
+    </div>
+  </div>
+  
+  <%- include('../partials/admin-footer') %>
+  
+  <script src="/js/main.js"></script>
+</body>
+</html>

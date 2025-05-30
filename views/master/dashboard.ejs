@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %> - Dern Support</title>
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+    <%- include('../partials/master-header', { currentPage: 'dashboard' }) %>
+    
+    <div class="dashboard-content">
+        <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+            <h1 class="h2">Master Dashboard</h1>
+            <div class="text-muted">
+                <small>Total System Overview</small>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="row">
+            <div class="col-md-3">
+                <div class="card bg-primary text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h4><%= totalRequests %></h4>
+                                <p>Total Requests</p>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-headset fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-warning text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h4><%= pendingApprovalCount %></h4>
+                                <p>Pending Approval</p>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-clock fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-info text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h4><%= totalUsers %></h4>
+                                <p>Total Users</p>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-users fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card bg-success text-white">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <h4><%= totalHelpArticles %></h4>
+                                <p>Help Articles</p>
+                            </div>
+                            <div class="align-self-center">
+                                <i class="fas fa-book fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Statistics -->
+        <div class="row mt-4">
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <h6>Customers</h6>
+                        <h3 class="text-primary"><%= totalCustomers %></h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <h6>Administrators</h6>
+                        <h3 class="text-success"><%= totalAdmins %></h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <h6>Masters</h6>
+                        <h3 class="text-warning"><%= totalMasters %></h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <h6>Low Stock Parts</h6>
+                        <h3 class="text-danger"><%= lowStockParts.length %></h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pending Approval Requests -->
+        <div class="row mt-4">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5>Requests Pending Master Approval</h5>
+                        <a href="/master/support?approvalStatus=pending_approval" class="btn btn-primary btn-sm">View All</a>
+                    </div>
+                    <div class="card-body">
+                        <% if (pendingApprovalRequests.length === 0) { %>
+                            <div class="text-center text-muted py-4">
+                                <p>No requests pending approval.</p>
+                            </div>
+                        <% } else { %>
+                            <div class="table-responsive">
+                                <table class="table table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>Request ID</th>
+                                            <th>Customer</th>
+                                            <th>Title</th>
+                                            <th>Device Type</th>
+                                            <th>Urgency</th>
+                                            <th>Created</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <% pendingApprovalRequests.forEach(request => { %>
+                                            <tr>
+                                                <td><code><%= request._id.toString().slice(-6) %></code></td>
+                                                <td>
+                                                    <% if (request.customer) { %>
+                                                        <%= request.customer.firstName %> <%= request.customer.lastName %>
+                                                    <% } else { %>
+                                                        <span class="text-muted">Customer Deleted</span>
+                                                    <% } %>
+                                                </td>
+                                                <td><%= request.title %></td>
+                                                <td><span class="badge badge-info"><%= request.deviceType %></span></td>
+                                                <td>
+                                                    <span class="badge badge-<%= request.urgency === 'critical' ? 'danger' : request.urgency === 'high' ? 'warning' : request.urgency === 'medium' ? 'info' : 'secondary' %>">
+                                                        <%= request.urgency %>
+                                                    </span>
+                                                </td>
+                                                <td><%= new Date(request.createdAt).toLocaleDateString() %></td>
+                                                <td>
+                                                    <a href="/master/support/<%= request._id %>" class="btn btn-sm btn-outline-primary">Review</a>
+                                                </td>
+                                            </tr>
+                                        <% }) %>
+                                    </tbody>
+                                </table>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <%- include('../partials/master-footer') %>
+    
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/main.js"></script>
+</body>
+</html>
