@@ -1,25 +1,196 @@
-// routes/master.js
-
-const express = require("express")
+import express from "express"
 const router = express.Router()
 
-// Import route handlers
-const authRoutes = require("./auth")
-const userRoutes = require("./user")
-const productRoutes = require("./product")
-const orderRoutes = require("./order")
-const helpArticleRoutes = require("./helpArticle") // Renamed from knowledgeBaseRoutes
+import { isAuthenticated, isMaster } from "./auth.js"
+import User from "../models/User.js"
+import SupportRequest from "../models/SupportRequest.js"
+import SparePart from "../models/SparePart.js"
+import HelpArticle from "../models/HelpArticle.js"
 
-// Middleware (example - you might have more)
-const { authenticate } = require("../middleware/auth")
+// Master Routes
+router.get("/master/dashboard", isAuthenticated, isMaster, (req, res) => {
+  res.send("Master Dashboard")
+})
 
-// Define routes
-router.use("/auth", authRoutes)
-router.use("/users", authenticate, userRoutes) // Example of protected route
-router.use("/products", productRoutes)
-router.use("/orders", authenticate, orderRoutes)
-router.use("/help-articles", helpArticleRoutes) // Renamed route
+// User Management Routes
+router.get("/master/users", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const users = await User.find()
+    res.json(users)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error fetching users" })
+  }
+})
 
-// Add more routes as needed
+router.post("/master/users/create", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const { username, email, password, role } = req.body
+    const newUser = new User({ username, email, password, role })
+    await newUser.save()
+    res.status(201).json({ message: "User created successfully", user: newUser })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error creating user" })
+  }
+})
 
-module.exports = router
+router.put("/master/users/:id", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const { id } = req.params
+    const { username, email, role } = req.body
+    const updatedUser = await User.findByIdAndUpdate(id, { username, email, role }, { new: true })
+    if (!updatedUser) {
+      return res.status(404).json({ message: "User not found" })
+    }
+    res.status(200).json({ message: "User updated successfully", user: updatedUser })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error updating user" })
+  }
+})
+
+router.delete("/master/users/:id", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const { id } = req.params
+    const deletedUser = await User.findByIdAndDelete(id)
+    if (!deletedUser) {
+      return res.status(404).json({ message: "User not found" })
+    }
+    res.status(200).json({ message: "User deleted successfully" })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error deleting user" })
+  }
+})
+
+// Support Request Routes
+router.get("/master/support-requests", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const supportRequests = await SupportRequest.find()
+    res.json(supportRequests)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error fetching support requests" })
+  }
+})
+
+router.put("/master/support-requests/:id/resolve", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const { id } = req.params
+    const supportRequest = await SupportRequest.findByIdAndUpdate(id, { status: "resolved" }, { new: true })
+    if (!supportRequest) {
+      return res.status(404).json({ message: "Support request not found" })
+    }
+    res.json({ message: "Support request resolved", supportRequest })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error resolving support request" })
+  }
+})
+
+// Spare Part Routes
+router.get("/master/spare-parts", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const spareParts = await SparePart.find()
+    res.json(spareParts)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error fetching spare parts" })
+  }
+})
+
+router.post("/master/spare-parts/create", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const { name, description, quantity } = req.body
+    const newSparePart = new SparePart({ name, description, quantity })
+    await newSparePart.save()
+    res.status(201).json({ message: "Spare part created successfully", sparePart: newSparePart })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error creating spare part" })
+  }
+})
+
+router.put("/master/spare-parts/:id", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const { id } = req.params
+    const { name, description, quantity } = req.body
+    const updatedSparePart = await SparePart.findByIdAndUpdate(id, { name, description, quantity }, { new: true })
+    if (!updatedSparePart) {
+      return res.status(404).json({ message: "Spare part not found" })
+    }
+    res.json({ message: "Spare part updated successfully", sparePart: updatedSparePart })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error updating spare part" })
+  }
+})
+
+router.delete("/master/spare-parts/:id", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const { id } = req.params
+    const deletedSparePart = await SparePart.findByIdAndDelete(id)
+    if (!deletedSparePart) {
+      return res.status(404).json({ message: "Spare part not found" })
+    }
+    res.json({ message: "Spare part deleted successfully" })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error deleting spare part" })
+  }
+})
+
+// Help Article Routes
+router.get("/master/help-articles", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const helpArticles = await HelpArticle.find()
+    res.json(helpArticles)
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error fetching help articles" })
+  }
+})
+
+router.post("/master/help-articles/create", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const { title, content } = req.body
+    const newHelpArticle = new HelpArticle({ title, content })
+    await newHelpArticle.save()
+    res.status(201).json({ message: "Help article created successfully", helpArticle: newHelpArticle })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error creating help article" })
+  }
+})
+
+router.put("/master/help-articles/:id", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const { id } = req.params
+    const { title, content } = req.body
+    const updatedHelpArticle = await HelpArticle.findByIdAndUpdate(id, { title, content }, { new: true })
+    if (!updatedHelpArticle) {
+      return res.status(404).json({ message: "Help article not found" })
+    }
+    res.json({ message: "Help article updated successfully", helpArticle: updatedHelpArticle })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error updating help article" })
+  }
+})
+
+router.delete("/master/help-articles/:id", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const { id } = req.params
+    const deletedHelpArticle = await HelpArticle.findByIdAndDelete(id)
+    if (!deletedHelpArticle) {
+      return res.status(404).json({ message: "Help article not found" })
+    }
+    res.json({ message: "Help article deleted successfully" })
+  } catch (error) {
+    console.error(error)
+    res.status(500).json({ message: "Error deleting help article" })
+  }
+})
+
+export { router as masterRoutes }

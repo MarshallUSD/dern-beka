@@ -1,121 +1,104 @@
-const express = require("express")
+import express from "express"
 const router = express.Router()
-const HelpArticle = require("../models/HelpArticle") // Updated import
-const { ensureAuthenticated, forwardAuthenticated } = require("../config/auth")
 
-// Admin Dashboard
-router.get("/dashboard", ensureAuthenticated, (req, res) => {
-  res.render("admin/dashboard", {
-    name: req.user.name,
-  })
+import HelpArticle from "../models/HelpArticle.js"
+import { isAuthenticated, isAdmin } from "./auth.js"
+import User from "../models/User.js"
+import SupportRequest from "../models/SupportRequest.js"
+import SparePart from "../models/SparePart.js"
+
+// Admin routes
+router.get("/admin", isAuthenticated, isAdmin, (req, res) => {
+  res.send("Admin page")
 })
 
-// Help Article Routes
-router.get("/help-articles", ensureAuthenticated, async (req, res) => {
+// Help Article routes
+router.get("/admin/help-articles", isAuthenticated, isAdmin, async (req, res) => {
   try {
     const helpArticles = await HelpArticle.find()
-    res.render("admin/help-articles/index", { helpArticles })
+    res.json(helpArticles)
   } catch (err) {
-    console.error(err)
-    res.render("admin/help-articles/index", { helpArticles: [] }) // Handle error gracefully
+    res.status(500).json({ message: err.message })
   }
 })
 
-router.get("/help-articles/add", ensureAuthenticated, (req, res) => {
-  res.render("admin/help-articles/add")
-})
+router.post("/admin/help-articles", isAuthenticated, isAdmin, async (req, res) => {
+  const helpArticle = new HelpArticle({
+    title: req.body.title,
+    content: req.body.content,
+  })
 
-router.post("/help-articles/add", ensureAuthenticated, async (req, res) => {
-  const { title, content } = req.body
-  const errors = []
-
-  if (!title || !content) {
-    errors.push({ msg: "Please enter all fields" })
-  }
-
-  if (errors.length > 0) {
-    res.render("admin/help-articles/add", {
-      errors,
-      title,
-      content,
-    })
-  } else {
-    const newHelpArticle = new HelpArticle({
-      title,
-      content,
-    })
-
-    try {
-      await newHelpArticle.save()
-      req.flash("success_msg", "Help Article added successfully")
-      res.redirect("/admin/help-articles")
-    } catch (err) {
-      console.error(err)
-      res.render("admin/help-articles/add", {
-        errors: [{ msg: "Error adding help article" }],
-        title,
-        content,
-      })
-    }
+  try {
+    const newHelpArticle = await helpArticle.save()
+    res.status(201).json(newHelpArticle)
+  } catch (err) {
+    res.status(400).json({ message: err.message })
   }
 })
 
-router.get("/help-articles/edit/:id", ensureAuthenticated, async (req, res) => {
+router.put("/admin/help-articles/:id", isAuthenticated, isAdmin, async (req, res) => {
   try {
     const helpArticle = await HelpArticle.findById(req.params.id)
     if (!helpArticle) {
-      req.flash("error_msg", "Help Article not found")
-      return res.redirect("/admin/help-articles")
+      return res.status(404).json({ message: "Cannot find help article" })
     }
-    res.render("admin/help-articles/edit", { helpArticle })
+
+    if (req.body.title != null) {
+      helpArticle.title = req.body.title
+    }
+    if (req.body.content != null) {
+      helpArticle.content = req.body.content
+    }
+
+    const updatedHelpArticle = await helpArticle.save()
+    res.json(updatedHelpArticle)
   } catch (err) {
-    console.error(err)
-    req.flash("error_msg", "Error fetching help article")
-    res.redirect("/admin/help-articles")
+    res.status(500).json({ message: err.message })
   }
 })
 
-router.post("/help-articles/edit/:id", ensureAuthenticated, async (req, res) => {
-  const { title, content } = req.body
-  const errors = []
-
-  if (!title || !content) {
-    errors.push({ msg: "Please enter all fields" })
-  }
-
-  if (errors.length > 0) {
-    const helpArticle = {
-      _id: req.params.id,
-      title,
-      content,
-    }
-    res.render("admin/help-articles/edit", {
-      errors,
-      helpArticle,
-    })
-  } else {
-    try {
-      await HelpArticle.findByIdAndUpdate(req.params.id, { title, content })
-      req.flash("success_msg", "Help Article updated successfully")
-      res.redirect("/admin/help-articles")
-    } catch (err) {
-      console.error(err)
-      req.flash("error_msg", "Error updating help article")
-      res.redirect("/admin/help-articles")
-    }
-  }
-})
-
-router.get("/help-articles/delete/:id", ensureAuthenticated, async (req, res) => {
+router.delete("/admin/help-articles/:id", isAuthenticated, isAdmin, async (req, res) => {
   try {
-    await HelpArticle.findByIdAndDelete(req.params.id)
-    req.flash("success_msg", "Help Article deleted successfully")
-    res.redirect("/admin/help-articles")
+    const helpArticle = await HelpArticle.findById(req.params.id)
+    if (!helpArticle) {
+      return res.status(404).json({ message: "Cannot find help article" })
+    }
+
+    await helpArticle.remove()
+    res.json({ message: "Deleted help article" })
   } catch (err) {
-    console.error(err)
-    req.flash("error_msg", "Error deleting help article")
-    res.redirect("/admin/help-articles")
+    res.status(500).json({ message: err.message })
   }
 })
 
-module.exports = router
+// User routes
+router.get("/admin/users", isAuthenticated, isAdmin, async (req, res) => {
+  try {
+    const users = await User.find()
+    res.json(users)
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+})
+
+// Support Request routes
+router.get("/admin/support-requests", isAuthenticated, isAdmin, async (req, res) => {
+  try {
+    const supportRequests = await SupportRequest.find()
+    res.json(supportRequests)
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+})
+
+// Spare Part routes
+router.get("/admin/spare-parts", isAuthenticated, isAdmin, async (req, res) => {
+  try {
+    const spareParts = await SparePart.find()
+    res.json(spareParts)
+  } catch (err) {
+    res.status(500).json({ message: err.message })
+  }
+})
+
+export const adminRoutes = router
