@@ -7,6 +7,9 @@ import SupportRequest from "../models/SupportRequest.js"
 import SparePart from "../models/SparePart.js"
 import HelpArticle from "../models/HelpArticle.js"
 
+// Import email service at the top
+import { sendGuestApprovalNotification, sendGuestRejectionNotification } from "../utils/emailService.js"
+
 // Master Routes
 router.get("/master/dashboard", isAuthenticated, isMaster, (req, res) => {
   res.send("Master Dashboard")
@@ -75,17 +78,88 @@ router.get("/master/support-requests", isAuthenticated, isMaster, async (req, re
   }
 })
 
-router.put("/master/support-requests/:id/resolve", isAuthenticated, isMaster, async (req, res) => {
+// Add this route for approving requests
+router.post("/support/:id/approve", isAuthenticated, isMaster, async (req, res) => {
   try {
     const { id } = req.params
-    const supportRequest = await SupportRequest.findByIdAndUpdate(id, { status: "resolved" }, { new: true })
+    const { masterSetPrice, masterComments } = req.body
+
+    const supportRequest = await SupportRequest.findById(id).populate("customer")
+
     if (!supportRequest) {
       return res.status(404).json({ message: "Support request not found" })
     }
-    res.json({ message: "Support request resolved", supportRequest })
+
+    // Update request status
+    supportRequest.approvalStatus = "approved"
+    supportRequest.status = "approved"
+    supportRequest.masterSetPrice = masterSetPrice
+    supportRequest.masterComments = masterComments
+    supportRequest.approvedAt = new Date()
+    supportRequest.approvedBy = req.session.user._id
+
+    await supportRequest.save()
+
+    // Send approval email
+    try {
+      if (supportRequest.customer && supportRequest.customer.email) {
+        await sendGuestApprovalNotification(supportRequest)
+        console.log("✅ Approval email sent")
+      }
+    } catch (emailError) {
+      console.error("❌ Failed to send approval email:", emailError)
+    }
+
+    res.json({
+      success: true,
+      message: "Request approved successfully",
+      supportRequest,
+    })
   } catch (error) {
-    console.error(error)
-    res.status(500).json({ message: "Error resolving support request" })
+    console.error("❌ Error approving request:", error)
+    res.status(500).json({ message: "Error approving request" })
+  }
+})
+
+// Add this route for rejecting requests
+router.post("/support/:id/reject", isAuthenticated, isMaster, async (req, res) => {
+  try {
+    const { id } = req.params
+    const { rejectionReason, masterComments } = req.body
+
+    const supportRequest = await SupportRequest.findById(id).populate("customer")
+
+    if (!supportRequest) {
+      return res.status(404).json({ message: "Support request not found" })
+    }
+
+    // Update request status
+    supportRequest.approvalStatus = "rejected"
+    supportRequest.status = "rejected"
+    supportRequest.rejectionReason = rejectionReason
+    supportRequest.masterComments = masterComments
+    supportRequest.approvedBy = req.session.user._id
+
+    await supportRequest.save()
+
+    // Send rejection email
+    try {
+      if (supportRequest.customer && supportRequest.customer.email) {
+        await sendGuestRejectionNotification(supportRequest)
+        console.log("✅ Rejection email sent")
+      }
+    } catch (emailError) {
+      console.error("❌ Failed to send rejection email:", emailError)
+    }
+
+    res.json({
+      success: true,
+      message: "Request rejected",
+      supportRequest,
+    })
+  } catch (error) {
+    console.error("❌ Error rejecting request:", error)
+    res.status(500).json({ message: "Error rejecting request" })
   }
 })
 

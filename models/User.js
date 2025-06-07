@@ -52,6 +52,23 @@ const userSchema = new mongoose.Schema(
       zipCode: String,
       country: String,
     },
+    region: {
+      type: String,
+      required: true,
+      enum: [
+        "Bektemir",
+        "Chilonzor",
+        "Mirobod",
+        "Mirzo Ulugbek",
+        "Olmazor",
+        "Sergeli",
+        "Shaykhontohur",
+        "Uchtepa",
+        "Yakkasaroy",
+        "Yashnobod",
+        "Yunusobod",
+      ],
+    },
     isAdmin: {
       type: Boolean,
       default: false,

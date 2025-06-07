@@ -18,6 +18,8 @@ import { helpRoutes } from "./routes/help.js" // Changed from knowledgeBaseRoute
 import { masterRoutes } from "./routes/master.js"
 import { customerRoutes } from "./routes/customer.js"
 import { guestRoutes } from "./routes/guest.js"
+import { guestRequestRoutes } from "./routes/guestRequest.js"
+import { statisticsRoutes } from "./routes/statistics.js"
 
 // Import email service for testing
 import { testEmailConnection, sendTestEmail } from "./utils/emailService.js"
@@ -337,6 +339,24 @@ app.use("/admin", adminRoutes) // FIXED: Was /master, now /admin
 app.use("/help", helpRoutes) // Changed from /knowledge to /help
 app.use("/master", masterRoutes)
 app.use("/customer", customerRoutes)
+
+// Mount new route modules
+app.use("/", guestRequestRoutes)
+app.use("/", statisticsRoutes)
+
+// Add route for guest request form
+app.get("/guest-request", (req, res) => {
+  res.render("guest-request-form")
+})
+
+// Add route for statistics page
+app.get("/admin/statistics", (req, res) => {
+  res.render("admin/statistics")
+})
+
+app.get("/master/statistics", (req, res) => {
+  res.render("admin/statistics") // Same view for both admin and master
+})
 
 // 404 handler
 app.use((req, res) => {

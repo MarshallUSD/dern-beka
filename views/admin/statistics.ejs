@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Regional Statistics - Dern-Support</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <%- include('../partials/admin-header', { currentPage: 'statistics' }) %>
+  
+  <div class="dashboard-content">
+    <div class="dashboard-header">
+      <h1>Regional Statistics</h1>
+      <p class="text-muted">Analyze data by regions across Tashkent</p>
+    </div>
+    
+    <!-- Filters -->
+    <div class="card mb-4">
+      <div class="card-body">
+        <form id="statisticsFilter" class="form-inline">
+          <div class="form-group mr-3">
+            <label for="regionFilter" class="mr-2">Region:</label>
+            <select id="regionFilter" name="region" class="form-control">
+              <option value="all">All Regions</option>
+              <option value="Bektemir">Bektemir</option>
+              <option value="Chilonzor">Chilonzor</option>
+              <option value="Mirobod">Mirobod</option>
+              <option value="Mirzo Ulugbek">Mirzo Ulugbek</option>
+              <option value="Olmazor">Olmazor</option>
+              <option value="Sergeli">Sergeli</option>
+              <option value="Shaykhontohur">Shaykhontohur</option>
+              <option value="Uchtepa">Uchtepa</option>
+              <option value="Yakkasaray">Yakkasaray</option>
+              <option value="Yashnobod">Yashnobod</option>
+              <option value="Yunusobod">Yunusobod</option>
+            </select>
+          </div>
+          
+          <div class="form-group mr-3">
+            <label for="startDate" class="mr-2">From:</label>
+            <input type="date" id="startDate" name="startDate" class="form-control">
+          </div>
+          
+          <div class="form-group mr-3">
+            <label for="endDate" class="mr-2">To:</label>
+            <input type="date" id="endDate" name="endDate" class="form-control">
+          </div>
+          
+          <button type="submit" class="btn btn-primary">Apply Filters</button>
+          <button type="button" id="resetFilters" class="btn btn-secondary ml-2">Reset</button>
+        </form>
+      </div>
+    </div>
+    
+    <!-- Loading indicator -->
+    <div id="loadingIndicator" class="text-center" style="display: none;">
+      <div class="spinner-border" role="status">
+        <span class="sr-only">Loading...</span>
+      </div>
+      <p>Loading statistics...</p>
+    </div>
+    
+    <!-- Statistics Content -->
+    <div id="statisticsContent">
+      
+      <!-- Summary Cards -->
+      <div class="row mb-4" id="summaryCards">
+        <!-- Will be populated by JavaScript -->
+      </div>
+      
+      <!-- Charts Row -->
+      <div class="row mb-4">
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header">
+              <h5>Requests by Region</h5>
+            </div>
+            <div class="card-body">
+              <canvas id="requestsByRegionChart"></canvas>
+            </div>
+          </div>
+        </div>
+        
+        <div class="col-md-6">
+          <div class="card">
+            <div class="card-header">
+              <h5>Users by Region</h5>
+            </div>
+            <div class="card-body">
+              <canvas id="usersByRegionChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Detailed Table -->
+      <div class="card">
+        <div class="card-header">
+          <h5>Detailed Regional Breakdown</h5>
+        </div>
+        <div class="card-body">
+          <div class="table-responsive">
+            <table class="table table-striped" id="regionalTable">
+              <thead>
+                <tr>
+                  <th>Region</th>
+                  <th>Total Users</th>
+                  <th>Customers</th>
+                  <th>Total Requests</th>
+                  <th>Pending</th>
+                  <th>Approved</th>
+                  <th>Rejected</th>
+                  <th>High Priority</th>
+                </tr>
+              </thead>
+              <tbody>
+                <!-- Will be populated by JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <%- include('../partials/admin-footer') %>
+  
+  <script>
+    let requestsByRegionChart, usersByRegionChart;
+    
+    // Load statistics on page load
+    document.addEventListener('DOMContentLoaded', function() {
+      loadStatistics();
+      
+      // Filter form submission
+      document.getElementById('statisticsFilter').addEventListener('submit', function(e) {
+        e.preventDefault();
+        loadStatistics();
+      });
+      
+      // Reset filters
+      document.getElementById('resetFilters').addEventListener('click', function() {
+        document.getElementById('statisticsFilter').reset();
+        loadStatistics();
+      });
+    });
+    
+    async function loadStatistics() {
+      const loadingIndicator = document.getElementById('loadingIndicator');
+      const statisticsContent = document.getElementById('statisticsContent');
+      
+      try {
+        loadingIndicator.style.display = 'block';
+        statisticsContent.style.display = 'none';
+        
+        // Get filter values
+        const formData = new FormData(document.getElementById('statisticsFilter'));
+        const params = new URLSearchParams(formData);
+        
+        // Fetch statistics
+        const response = await fetch(`/statistics/regions?${params}`);
+        const data = await response.json();
+        
+        if (data.success) {
+          updateSummaryCards(data.data);
+          updateCharts(data.data);
+          updateTable(data.data);
+        } else {
+          throw new Error(data.message || 'Failed to load statistics');
+        }
+        
+      } catch (error) {
+        console.error('Error loading statistics:', error);
+        alert('Failed to load statistics: ' + error.message);
+      } finally {
+        loadingIndicator.style.display = 'none';
+        statisticsContent.style.display = 'block';
+      }
+    }
+    
+    function updateSummaryCards(data) {
+      const summaryCards = document.getElementById('summaryCards');
+      
+      // Calculate totals
+      const totals = data.reduce((acc, region) => {
+        acc.users += region.users.totalUsers;
+        acc.requests += region.requests.totalRequests;
+        acc.customers += region.users.customers;
+        return acc;
+      }, { users: 0, requests: 0, customers: 0 });
+      
+      summaryCards.innerHTML = `
+        <div class="col-md-3">
+          <div class="stat-card bg-primary text-white">
+            <div class="stat-value">${totals.users}</div>
+            <div class="stat-label">Total Users</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stat-card bg-success text-white">
+            <div class="stat-value">${totals.customers}</div>
+            <div class="stat-label">Customers</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stat-card bg-info text-white">
+            <div class="stat-value">${totals.requests}</div>
+            <div class="stat-label">Total Requests</div>
+          </div>
+        </div>
+        <div class="col-md-3">
+          <div class="stat-card bg-warning text-white">
+            <div class="stat-value">${data.length}</div>
+            <div class="stat-label">Active Regions</div>
+          </div>
+        </div>
+      `;
+    }
+    
+    function updateCharts(data) {
+      // Requests by Region Chart
+      const requestsCtx = document.getElementById('requestsByRegionChart').getContext('2d');
+      if (requestsByRegionChart) requestsByRegionChart.destroy();
+      
+      requestsByRegionChart = new Chart(requestsCtx, {
+        type: 'bar',
+        data: {
+          labels: data.map(d => d.region),
+          datasets: [{
+            label: 'Total Requests',
+            data: data.map(d => d.requests.totalRequests),
+            backgroundColor: 'rgba(54, 162, 235, 0.8)',
+            borderColor: 'rgba(54, 162, 235, 1)',
+            borderWidth: 1
+          }]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: {
+              beginAtZero: true
+            }
+          }
+        }
+      });
+      
+      // Users by Region Chart
+      const usersCtx = document.getElementById('usersByRegionChart').getContext('2d');
+      if (usersByRegionChart) usersByRegionChart.destroy();
+      
+      usersByRegionChart = new Chart(usersCtx, {
+        type: 'doughnut',
+        data: {
+          labels: data.map(d => d.region),
+          datasets: [{
+            data: data.map(d => d.users.totalUsers),
+            backgroundColor: [
+              '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF',
+              '#FF9F40', '#FF6384', '#C9CBCF', '#4BC0C0', '#FF6384', '#36A2EB'
+            ]
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: {
+            legend: {
+              position: 'bottom'
+            }
+          }
+        }
+      });
+    }
+    
+    function updateTable(data) {
+      const tableBody = document.querySelector('#regionalTable tbody');
+      
+      tableBody.innerHTML = data.map(region => {
+        const pendingCount = region.requests.statusBreakdown.find(s => s.status === 'pending')?.count || 0;
+        const approvedCount = region.requests.statusBreakdown.find(s => s.status === 'approved')?.count || 0;
+        const rejectedCount = region.requests.statusBreakdown.find(s => s.status === 'rejected')?.count || 0;
+        const highPriorityCount = region.urgency.urgencyBreakdown.find(u => u.urgency === 'high')?.count || 0;
+        
+        return `
+          <tr>
+            <td><strong>${region.region}</strong></td>
+            <td>${region.users.totalUsers}</td>
+            <td>${region.users.customers}</td>
+            <td>${region.requests.totalRequests}</td>
+            <td><span class="badge badge-warning">${pendingCount}</span></td>
+            <td><span class="badge badge-success">${approvedCount}</span></td>
+            <td><span class="badge badge-danger">${rejectedCount}</span></td>
+            <td><span class="badge badge-info">${highPriorityCount}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+  </script>
+  
+  <script src="/js/main.js"></script>
+</body>
+</html>

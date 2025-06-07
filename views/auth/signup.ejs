@@ -85,6 +85,24 @@
                 value="<%= typeof phone !== 'undefined' ? phone : '' %>"
               >
             </div>
+
+            <div class="form-group">
+              <label for="region">Region</label>
+              <select id="region" name="region" required class="form-control">
+                <option value="">Select your region</option>
+                <option value="Bektemir" <%= typeof region !== 'undefined' && region === 'Bektemir' ? 'selected' : '' %>>Bektemir</option>
+                <option value="Chilonzor" <%= typeof region !== 'undefined' && region === 'Chilonzor' ? 'selected' : '' %>>Chilonzor</option>
+                <option value="Mirobod" <%= typeof region !== 'undefined' && region === 'Mirobod' ? 'selected' : '' %>>Mirobod</option>
+                <option value="Mirzo Ulugbek" <%= typeof region !== 'undefined' && region === 'Mirzo Ulugbek' ? 'selected' : '' %>>Mirzo Ulugbek</option>
+                <option value="Olmazor" <%= typeof region !== 'undefined' && region === 'Olmazor' ? 'selected' : '' %>>Olmazor</option>
+                <option value="Sergeli" <%= typeof region !== 'undefined' && region === 'Sergeli' ? 'selected' : '' %>>Sergeli</option>
+                <option value="Shaykhontohur" <%= typeof region !== 'undefined' && region === 'Shaykhontohur' ? 'selected' : '' %>>Shaykhontohur</option>
+                <option value="Uchtepa" <%= typeof region !== 'undefined' && region === 'Uchtepa' ? 'selected' : '' %>>Uchtepa</option>
+                <option value="Yakkasaray" <%= typeof region !== 'undefined' && region === 'Yakkasaray' ? 'selected' : '' %>>Yakkasaray</option>
+                <option value="Yashnobod" <%= typeof region !== 'undefined' && region === 'Yashnobod' ? 'selected' : '' %>>Yashnobod</option>
+                <option value="Yunusobod" <%= typeof region !== 'undefined' && region === 'Yunusobod' ? 'selected' : '' %>>Yunusobod</option>
+              </select>
+            </div>
             
             <div class="form-group">
               <label>Account Type</label>
